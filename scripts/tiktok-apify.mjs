@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Daily TikTok stats through Apify (clockworks/tiktok-scraper), for when the official TikTok API
+ * Daily TikTok stats through Apify (clockworks/tiktok-profile-scraper), for when the official TikTok API
  * app is not approved yet. Reads the public profile, adds today to stats/history.js.
  *
  *   node scripts/tiktok-apify.mjs
@@ -10,7 +10,8 @@
  * Optional:
  *   TIKTOK_USERNAME    default: the @name in config.js stats.profile
  *   APIFY_VIDEOS       newest videos to read each day, default 40 (each one is a paid result)
- *   APIFY_ACTOR        default clockworks~tiktok-scraper
+ *   APIFY_ACTOR        default clockworks~tiktok-profile-scraper. Not clockworks~tiktok-scraper:
+ *                      its authorMeta.fans can be days old (349,900 when the profile showed 351.3K)
  *   TIKTOK_TZ          date timezone for rows, default Asia/Jakarta
  *   APIFY_API_BASE     override the API host (used by tests)
  *   VIDEOS_FILE        override stats/tiktok-videos.json (used by tests)
@@ -28,7 +29,7 @@ import { readHistory, writeHistory, HISTORY_FILE } from "./history-file.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const API = (process.env.APIFY_API_BASE || "https://api.apify.com").replace(/\/+$/, "");
-const ACTOR = process.env.APIFY_ACTOR || "clockworks~tiktok-scraper";
+const ACTOR = process.env.APIFY_ACTOR || "clockworks~tiktok-profile-scraper";
 const VIDEOS_FILE = process.env.VIDEOS_FILE || path.join(ROOT, "stats", "tiktok-videos.json");
 const TZ = process.env.TIKTOK_TZ || "Asia/Jakarta";
 const COUNT = Math.max(1, Math.min(500, parseInt(process.env.APIFY_VIDEOS || "40", 10) || 40));
@@ -98,6 +99,7 @@ async function main() {
     fail(e ? `Apify could not read @${user}: ${e.errorCode || ""} ${e.error || ""}`.trim() : `Apify returned no videos for @${user}.`);
   }
 
+  /* TikTok rounds this to the nearest hundred for anyone but the account owner */
   const author = videos.find((v) => typeof v.authorMeta?.fans === "number")?.authorMeta || {};
   if (typeof author.fans !== "number") fail("The Apify items have no authorMeta.fans (follower count).");
 

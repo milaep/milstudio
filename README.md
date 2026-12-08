@@ -69,14 +69,14 @@ With an Overview export the first chart shows video views; with only a Viewers e
 
 #### Apify setup
 
-`scripts/tiktok-apify.mjs` runs the [TikTok Scraper](https://apify.com/clockworks/tiktok-scraper) Actor on your public profile (the `@name` in `stats.profile` in `config.js`).
+`scripts/tiktok-apify.mjs` runs the [TikTok Profile Scraper](https://apify.com/clockworks/tiktok-profile-scraper) Actor on your public profile (the `@name` in `stats.profile` in `config.js`).
 
 1. Sign up at https://apify.com and copy your API token (Apify Console → Settings → API & Integrations).
 2. Add it as a repository secret named `APIFY_TOKEN` (`gh secret set APIFY_TOKEN`, which asks for the value).
 3. Run it once from the Actions tab (TikTok stats → Run workflow) or with `gh workflow run tiktok-stats.yml`. Daily views start the day after the first run.
 
 What it records:
-- **Followers:** the exact count for that day.
+- **Followers:** that day's count, rounded by TikTok to the nearest hundred.
 - **Views:** the views your newest 40 videos gained since the night before, plus all views of videos posted since then. Views on older videos are not counted, so this is lower than TikTok Studio's figure. Each video's count is kept in `stats/tiktok-videos.json` (public numbers only) for the next night.
 - **Cost:** every video read is one paid result, about $1.70 per 1,000, so 40 videos a night is roughly $2 a month, inside Apify's free $5 monthly credit. To read more or fewer videos, add a repository variable `APIFY_VIDEOS` (Settings → Secrets and variables → Actions → Variables). Above about 90 a night you go past the free credit.
 
