@@ -4,7 +4,8 @@ Personal website for Milaep (football editor & creator).
 
 ## Files
 - `index.html` - page structure and SEO/share tags
-- `privacy.html`, `terms.html` - legal pages linked from the footer
+- `privacy.html`, `terms.html` - legal pages, linked as `/privacy` and `/terms` (GitHub Pages serves them without `.html`)
+- `scripts/serve.py` - local preview that behaves like GitHub Pages (`python scripts/serve.py`, then open http://localhost:5517/)
 - `style.css` - design tokens (top of file), layout, animations
 - `DESIGN.md` - the design system: colours, type, spacing, shadows, components and rules. The tokens at the top of `style.css` use the same names
 - `config.js` - **everything you will edit**: name, bio, links, gallery videos, Favorite team slides, stats
