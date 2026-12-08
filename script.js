@@ -203,9 +203,6 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(moveInd);
 navUpdate();
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll(".rv:not(.in)").forEach(el=>io.observe(el));
-/* ===== INTERACTIVE BACKGROUND (pitch lines drift gently with the mouse) =====
-   The animation frame loop only runs while the pitch is still easing toward the pointer, then sleeps. */
-/* Removed: the pitch now stays still, so the edits are the only thing that moves. */
 /* ===== FAVORITE TEAM SLIDESHOW =====
    Auto-advances every 5 s. It pauses while hovered or focused, stops for good once the visitor picks a
    slide or presses pause, never autoplays under reduced motion, and announces slides only when paused. */
