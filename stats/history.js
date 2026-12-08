@@ -367,5 +367,5 @@ CONFIG.stats.history=[
  {date:"2026-11-17",followers:349547,viewers:323938,views:286018},
  {date:"2026-11-18",followers:349749,viewers:207255,views:272617},
  {date:"2026-11-19",followers:349881,viewers:201431,views:138353},
- {date:"2026-12-08",followers:349900}
+ {date:"2026-12-08",followers:351300}
 ];
