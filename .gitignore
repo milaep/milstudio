@@ -15,3 +15,12 @@ desktop.ini
 
 # TikTok OAuth tokens written by scripts/tiktok.mjs auth
 data/.tiktok-token.json
+
+# Raw TikTok exports (include audience demographics); only stats/history.js is published
+stats/*.zip
+stats/*.csv
+
+# Local AI tool folders
+.claude/
+.impeccable/
+skills/

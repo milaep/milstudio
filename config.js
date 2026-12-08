@@ -1,5 +1,6 @@
 const CONFIG={
  name:"Milaep", location:"Indonesia",
+ headline:"Edits for the love of the game.", // the big line at the top of the page
  bio:"Football editor & creator. I create football edits and share free resources to help other editors grow.",
  email:"contactmil01@gmail.com",
  tiktok:"https://tiktok.com/@m1l.aep",
@@ -19,18 +20,21 @@ const CONFIG={
   updated:"Nov 2026",
   profile:"https://tiktok.com/@m1l.aep",
   items:[
-   {icon:"followers",label:"Followers",value:334800},
-   {icon:"following",label:"Following",value:377},
-   {icon:"likes",label:"Likes",value:21500000},
-   {icon:"videos",label:"Videos",value:957}
-  ]
+   /* Shown only while stats/history.js has no data; the charts replace it otherwise */
+   {icon:"followers",label:"Followers",value:349881}
+  ],
+  /* Chart data lives in stats/history.js, made from TikTok Studio exports: put the downloaded
+     zips in stats/ and run  node scripts/tiktok-export.mjs  (see the top of that file). */
+  history:[]
  },
- resources:[ // icons in the row above "Show details": add dock:false to keep an entry only in the details list
-  {icon:"telegram",title:"Telegram Channel",desc:"Free football comps",url:"https://t.me/milaepcommunity"},
-  {icon:"payhip",title:"Payhip",desc:"Editing presets",url:"https://payhip.com/milaep"},
-  {icon:"discord",title:"Hana Discord",desc:"Join the community server",url:"https://discord.gg/krnkPWnsBB",dock:false},
-  {icon:"discord",title:"Haru Discord",desc:"Join the community server",url:"https://discord.gg/ZszZEkXdnT",dock:false},
-  {icon:"paypal",title:"Donate",desc:"Support my edits :)",url:"https://paypal.me/muhammadzaidankamil"}
+ resourcesIntro:"Free comps, presets and two Discord servers. Take whatever helps your edits.",
+ resources:[ // cards in the Resources section; featured:true makes a large card. tag is the small label (optional)
+  {icon:"telegram",title:"Telegram Channel",desc:"Free football comps for your edits, shared in my Telegram channel.",cta:"Get free comps",tag:"Free",url:"https://t.me/milaepcommunity",featured:true},
+  {icon:"payhip",title:"Editing presets",desc:"My editing presets, available on Payhip.",cta:"Browse presets",url:"https://payhip.com/milaep",featured:true},
+  {icon:"discord",title:"Hana Discord",desc:"Join the community server.",cta:"Join Hana",url:"https://discord.gg/krnkPWnsBB"},
+  {icon:"discord",title:"Haru Discord",desc:"Join the community server.",cta:"Join Haru",url:"https://discord.gg/ZszZEkXdnT"},
+  {icon:"paypal",title:"Donate",desc:"Support my edits :)",cta:"Donate on PayPal",url:"https://paypal.me/muhammadzaidankamil"}
  ],
+ closing:{title:"Enjoyed the edits?",text:"New edits land on TikTok first. For collabs or questions, email me."},
  socials:[{icon:"tiktok",label:"TikTok",url:"https://tiktok.com/@m1l.aep"},{icon:"instagram",label:"Instagram",url:"https://instagram.com/m1l.aep"}]
 };
