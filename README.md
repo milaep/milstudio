@@ -5,7 +5,7 @@ Personal website for Milaep (football editor & creator).
 ## Files
 - `index.html` - page structure and SEO/share tags
 - `privacy.html`, `terms.html` - legal pages, linked as `/privacy` and `/terms` (GitHub Pages serves them without `.html`)
-- `scripts/tiktok.mjs`, `scripts/history-file.mjs`, `.github/workflows/tiktok-stats.yml` - the daily automatic statistics (see "Automatic statistics")
+- `scripts/tiktok-apify.mjs`, `scripts/tiktok.mjs`, `scripts/history-file.mjs`, `.github/workflows/tiktok-stats.yml` - the daily automatic statistics (see "Automatic statistics")
 - `scripts/serve.py` - local preview that behaves like GitHub Pages (`python scripts/serve.py`, then open http://localhost:5517/)
 - `style.css` - design tokens (top of file), layout, animations
 - `DESIGN.md` - the design system: colours, type, spacing, shadows, components and rules. The tokens at the top of `style.css` use the same names
@@ -65,13 +65,30 @@ With an Overview export the first chart shows video views; with only a Viewers e
 
 ### Automatic statistics (daily)
 
-`.github/workflows/tiktok-stats.yml` runs every night at 23:30 Jakarta time. It asks TikTok's official API for your follower count and the views of every public video, adds the day to `stats/history.js`, commits it and republishes the site. Until the setup below is done, each run just notes that the secrets are missing and stops.
+`.github/workflows/tiktok-stats.yml` runs every night at 23:30 Jakarta time. It reads your follower count and video views, adds the day to `stats/history.js`, commits it and republishes the site. It has two sources: **Apify** (quick to set up, small monthly cost) and **TikTok's official API** (free, but the app needs TikTok's review). When the `APIFY_TOKEN` secret exists it uses Apify; otherwise the official API. Until either is set up, each run just notes that the secrets are missing and stops.
+
+#### Apify setup
+
+`scripts/tiktok-apify.mjs` runs the [TikTok Scraper](https://apify.com/clockworks/tiktok-scraper) Actor on your public profile (the `@name` in `stats.profile` in `config.js`).
+
+1. Sign up at https://apify.com and copy your API token (Apify Console → Settings → API & Integrations).
+2. Add it as a repository secret named `APIFY_TOKEN` (`gh secret set APIFY_TOKEN`, which asks for the value).
+3. Run it once from the Actions tab (TikTok stats → Run workflow) or with `gh workflow run tiktok-stats.yml`. Daily views start the day after the first run.
+
+What it records:
+- **Followers:** the exact count for that day.
+- **Views:** the views your newest 40 videos gained since the night before, plus all views of videos posted since then. Views on older videos are not counted, so this is lower than TikTok Studio's figure. Each video's count is kept in `stats/tiktok-videos.json` (public numbers only) for the next night.
+- **Cost:** every video read is one paid result, about $1.70 per 1,000, so 40 videos a night is roughly $2 a month, inside Apify's free $5 monthly credit. To read more or fewer videos, add a repository variable `APIFY_VIDEOS` (Settings → Secrets and variables → Actions → Variables). Above about 90 a night you go past the free credit.
+
+To test on your computer: `$env:APIFY_TOKEN = "your token"; node scripts/tiktok-apify.mjs`
+
+#### Official API
 
 What it records:
 - **Followers:** the exact count for that day.
 - **Views:** TikTok's API only gives each video's lifetime views, so a day's views are today's total minus yesterday's. The first day only records the total; daily views start the day after. A missed day leaves a gap instead of a wrong number. This total covers public videos only, so it can differ a little from TikTok Studio's figure.
 
-#### One-time setup
+#### Official API setup
 
 1. **Create a TikTok developer app** at https://developers.tiktok.com (Manage apps → Connect an app).
    - Add the **Login Kit** product and the scopes `user.info.basic`, `user.info.stats` and `video.list`.
