@@ -5,13 +5,13 @@ Personal website for Milaep (football editor & creator).
 ## Files
 - `index.html` - page structure and SEO/share tags
 - `privacy.html`, `terms.html` - legal pages, linked as `/privacy` and `/terms` (GitHub Pages serves them without `.html`)
+- `scripts/tiktok.mjs`, `scripts/history-file.mjs`, `.github/workflows/tiktok-stats.yml` - the daily automatic statistics (see "Automatic statistics")
 - `scripts/serve.py` - local preview that behaves like GitHub Pages (`python scripts/serve.py`, then open http://localhost:5517/)
 - `style.css` - design tokens (top of file), layout, animations
 - `DESIGN.md` - the design system: colours, type, spacing, shadows, components and rules. The tokens at the top of `style.css` use the same names
 - `config.js` - **everything you will edit**: name, bio, links, gallery videos, Favorite team slides, stats
 - `icons.js` - brand icons
 - `script.js` - page logic (rarely needs editing)
-- `scripts/tiktok.mjs` - helper for the future live stats (`node scripts/tiktok.mjs auth`, then `sync`)
 - `404.html` - the "page not found" page GitHub Pages serves automatically
 - `robots.txt`, `sitemap.xml` - search engine files (they contain the live URL, see below)
 - `Images/` - your images (e.g. `real-madrid.webp`)
@@ -47,24 +47,58 @@ The Statistics column shows two TikTok charts, **Views** and **Followers**, with
 
 ```js
 stats:{
- updated:"Nov 2026",                       // label under the charts; "" hides it
+ updated:"Nov 2026",                       // fallback label; stats/history.js sets it to the newest day
  profile:"https://tiktok.com/@m1l.aep",    // "View profile" link; "" hides the link
  items:[{icon:"followers",label:"Followers",value:349881}]
 },
 ```
 
-### Updating the charts
+### Updating the charts by hand (exports)
 
-The charts come from your TikTok Studio exports, not from typing:
+The full history comes from your TikTok Studio exports. Re-running this never removes the days the automatic sync added:
 
 1. On tiktok.com/tiktokstudio, open **Analytics** and download **Followers**, plus **Overview** (video views) or **Viewers**. Pick the longest date range and click **Download data**.
 2. Put the downloaded `.zip` files in the `stats/` folder, replacing the old ones.
-3. Run `node scripts/tiktok-export.mjs`. It writes `stats/history.js` and prints your latest follower count.
-4. Copy that count into the Followers `value` in `config.js`, so the tile and the chart agree.
+3. Run `node scripts/tiktok-export.mjs`. It merges the days into `stats/history.js` and prints your latest follower count.
 
 With an Overview export the first chart shows video views; with only a Viewers export it shows daily viewers instead. The charts stay hidden until `stats/history.js` has data. The raw zips are git-ignored because they also hold audience gender and country data; only `stats/history.js` gets published.
 
-No TikTok API is involved, so there are no tokens, no server, and no scheduled job. If you ever want the numbers filled automatically, `scripts/tiktok.mjs` is kept as an optional starting point: it can read the official Display API, but that needs an approved TikTok developer app and a server-side place to store the token.
+### Automatic statistics (daily)
+
+`.github/workflows/tiktok-stats.yml` runs every night at 23:30 Jakarta time. It asks TikTok's official API for your follower count and the views of every public video, adds the day to `stats/history.js`, commits it and republishes the site. Until the setup below is done, each run just notes that the secrets are missing and stops.
+
+What it records:
+- **Followers:** the exact count for that day.
+- **Views:** TikTok's API only gives each video's lifetime views, so a day's views are today's total minus yesterday's. The first day only records the total; daily views start the day after. A missed day leaves a gap instead of a wrong number. This total covers public videos only, so it can differ a little from TikTok Studio's figure.
+
+#### One-time setup
+
+1. **Create a TikTok developer app** at https://developers.tiktok.com (Manage apps → Connect an app).
+   - Add the **Login Kit** product and the scopes `user.info.basic`, `user.info.stats` and `video.list`.
+   - Redirect URI: `https://milaep.my.id/`
+   - Website, Terms and Privacy URLs: `https://milaep.my.id/`, `https://milaep.my.id/terms`, `https://milaep.my.id/privacy`
+   - Submit it for review. While you wait, you can try it in **Sandbox** mode by adding your own TikTok account as a target user.
+2. **Sign in once on your computer** (PowerShell, in this folder), using the Client key and Client secret from the app page:
+   ```powershell
+   $env:TIKTOK_CLIENT_KEY = "your client key"
+   $env:TIKTOK_CLIENT_SECRET = "your client secret"
+   $env:TIKTOK_REDIRECT_URI = "https://milaep.my.id/"
+   node scripts/tiktok.mjs auth
+   ```
+   Open the link it prints, approve with your TikTok account, then paste the address TikTok sends you back to (it starts with `https://milaep.my.id/?code=`). It prints a refresh token and also saves it to `data/.tiktok-token.json`, which is git-ignored.
+3. **Make a GitHub token that can update secrets.** TikTok replaces the refresh token every time it is used, so the workflow has to save the new one each night. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token: repository access **Only `milaep/milstudio`**, permission **Secrets: Read and write**, nothing else. Pick the longest expiry you are comfortable with and note the date.
+4. **Add four repository secrets** (repo → Settings → Secrets and variables → Actions, or with `gh secret set NAME`, which asks for the value):
+
+   | Secret | Value |
+   | --- | --- |
+   | `TIKTOK_CLIENT_KEY` | the app's Client key |
+   | `TIKTOK_CLIENT_SECRET` | the app's Client secret |
+   | `TIKTOK_REFRESH_TOKEN` | the refresh token from step 2 |
+   | `SECRETS_PAT` | the GitHub token from step 3 |
+
+5. **Run it once** from the Actions tab (TikTok stats → Run workflow) or with `gh workflow run tiktok-stats.yml`, and check that a "Update TikTok stats" commit appears.
+
+If a run fails with `invalid_grant`, the refresh token has stopped working (for example after the GitHub token from step 3 expired, or after a long break). Repeat step 2 and update the `TIKTOK_REFRESH_TOKEN` secret.
 
 ## Deploy to GitHub Pages
 

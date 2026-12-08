@@ -17,7 +17,7 @@ const CONFIG={
   {url:"https://www.tiktok.com/@m1l.aep/video/7580373800072629525",thumb:"Images/5.webp"}
  ],
  stats:{ // manual numbers — edit these whenever they change; set value:null to show "—"
-  updated:"Nov 2026",
+  updated:"Nov 2026", // shown as "Updated …"; stats/history.js replaces it with the date of the newest data
   profile:"https://tiktok.com/@m1l.aep",
   items:[
    /* Shown only while stats/history.js has no data; the charts replace it otherwise */
