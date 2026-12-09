@@ -69,6 +69,23 @@ function countUp(box){
  };
  requestAnimationFrame(tick);
 }
+/* Number pop-in (transitions.dev): changed digits swap on a drum; shared leading characters stay still. */
+function popDigits(el,str){
+ const cur=el.textContent.replace(/\s+/g,"");
+ if(reduce||cur===str||!cur){el.textContent=str;return}
+ let same=0;while(same<cur.length&&same<str.length&&cur[same]===str[same])same++;
+ el.classList.add("t-digit-group");el.classList.remove("is-animating");el.replaceChildren();
+ [...str].forEach((ch,i)=>{
+  const fresh=document.createElement("span");fresh.className="t-digit";fresh.textContent=ch;
+  if(i<same||!/\d/.test(ch)){fresh.dataset.same="";el.appendChild(fresh);return}
+  const slot=document.createElement("span");slot.className="t-digit-slot";
+  const fromEnd=str.length-1-i;if(fromEnd===1)slot.dataset.stagger="1";else if(fromEnd===0)slot.dataset.stagger="2";
+  const oldCh=cur[cur.length-(str.length-i)];
+  if(oldCh&&/\d/.test(oldCh)){const old=document.createElement("span");old.className="t-digit-old";old.setAttribute("aria-hidden","true");old.textContent=oldCh;slot.appendChild(old)}
+  slot.appendChild(fresh);el.appendChild(slot);
+ });
+ void el.offsetHeight;el.classList.add("is-animating");
+}
 /* Start on load when the tiles are already on screen, otherwise the moment they scroll in. */
 function startCount(box){
  if(!box||box.dataset.counted)return;
@@ -143,12 +160,21 @@ function renderStats(){
  const span=Math.max(...ms.map(m=>(m.H[m.H.length-1].t-m.H[0].t)/DAY)),rs=RANGES.filter((r,i)=>i===0||span>=RANGES[i-1].d*1.5);
  let cur=rs[rs.length-1];
  if(rbox&&rs.length>1)rbox.innerHTML=`<div class="cr" role="group" aria-label="Time range">${rs.map(r=>`<button type="button" data-d="${r.d}">${r.label}</button>`).join("")}</div>`;
- box.innerHTML=ms.map(m=>`<div class="chart" data-k="${m.k}"><div class="ctop"><span class="k">${CARDS[m.k].label}</span><span class="n" data-v=""></span></div><div class="cbody"></div></div>`).join("")+foot;
+ box.innerHTML=ms.map(m=>`<div class="chart t-resize" data-k="${m.k}"><div class="ctop"><span class="k">${CARDS[m.k].label}</span><span class="n" data-v=""></span></div><div class="cbody"></div></div>`).join("")+foot;
+ /* Card resize (transitions.dev): a range with too few points draws no chart, so the card changes height.
+    Pin the old height, render, then let .t-resize tween to the new one and hand back to auto at the end. */
+ const resize=(el,render)=>{
+  const h0=el.offsetHeight;el.style.height="";render();
+  const h1=el.offsetHeight;if(reduce||h0===h1){el.classList.remove("resizing");return}
+  el.classList.add("resizing");el.style.height=h0+"px";void el.offsetHeight;el.style.height=h1+"px";
+  el.ontransitionend=e=>{if(e.target===el&&e.propertyName==="height"){el.style.height="";el.classList.remove("resizing")}};
+ };
  const draw=first=>{
   ms.forEach(m=>{
    const el=box.querySelector(`.chart[data-k="${m.k}"]`),v=CARDS[m.k].big(inRange(m.H,cur.d));
-   const n=el.querySelector(".n");n.dataset.v=v;n.title=fullStat(v);if(!first)n.textContent=shortStat(v);
-   drawChart(el.querySelector(".cbody"),m.H,cur.d,CARDS[m.k].add);
+   const n=el.querySelector(".n");n.dataset.v=v;n.title=fullStat(v);if(!first)popDigits(n,shortStat(v));
+   const paint=()=>drawChart(el.querySelector(".cbody"),m.H,cur.d,CARDS[m.k].add);
+   first?paint():resize(el,paint);
   });
   document.querySelectorAll("#srange [data-d]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.d===cur.d));
  };
