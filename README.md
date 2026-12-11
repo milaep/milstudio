@@ -41,7 +41,7 @@ Then reload `https://milaep.my.id/` (use a hard refresh, Ctrl+F5, if the old ver
 
 ## Statistics
 
-The Statistics column shows two TikTok charts, **Views** and **Followers**, with a Week / Month / Year switch. Each card has a big number (followers now; views added up, or daily viewers averaged, over the chosen range) and the change against the range before it.
+The Statistics column shows a **Followers** chart with a Week / Month / Year switch and a big number (followers now) for the chosen range.
 
 `config.js` keeps only the `updated` label, the `profile` link and one Followers fallback tile that shows while there is no chart data:
 
@@ -57,65 +57,17 @@ stats:{
 
 The full history comes from your TikTok Studio exports. Re-running this never removes the days the automatic sync added:
 
-1. On tiktok.com/tiktokstudio, open **Analytics** and download **Followers**, plus **Overview** (video views) or **Viewers**. Pick the longest date range and click **Download data**.
+1. On tiktok.com/tiktokstudio, open **Analytics** and download **Followers**. Pick the longest date range and click **Download data**.
 2. Put the downloaded `.zip` files in the `stats/` folder, replacing the old ones.
 3. Run `node scripts/tiktok-export.mjs`. It merges the days into `stats/history.js` and prints your latest follower count.
 
-With an Overview export the first chart shows video views; with only a Viewers export it shows daily viewers instead. The charts stay hidden until `stats/history.js` has data. The raw zips are git-ignored because they also hold audience gender and country data; only `stats/history.js` gets published.
+The chart stays hidden until `stats/history.js` has data. The raw zips are git-ignored because they also hold audience gender and country data; only `stats/history.js` gets published.
 
 ### Automatic statistics (daily)
 
-`.github/workflows/tiktok-stats.yml` runs every night at 23:30 Jakarta time. It reads your follower count and video views, adds the day to `stats/history.js`, commits it and republishes the site. It has two sources: **Apify** (quick to set up, small monthly cost) and **TikTok's official API** (free, but the app needs TikTok's review). When the `APIFY_TOKEN` secret exists it uses Apify; otherwise the official API. Until either is set up, each run just notes that the secrets are missing and stops.
+`.github/workflows/tiktok-stats.yml` runs every night at 23:30 Jakarta time. `scripts/tiktok-tokcounter.mjs` reads your public follower count from tokcounter's API (`https://tiktok-api.tokcounter.com/user/data/<username>`, the `@name` in `stats.profile` in `config.js`), adds the day to `stats/history.js`, commits it and republishes the site. It needs no account, token or secret. You can start a run from the Actions tab (TikTok stats → Run workflow) or with `gh workflow run tiktok-stats.yml`.
 
-#### Apify setup
-
-`scripts/tiktok-apify.mjs` runs the [TikTok Profile Scraper](https://apify.com/clockworks/tiktok-profile-scraper) Actor on your public profile (the `@name` in `stats.profile` in `config.js`).
-
-1. Sign up at https://apify.com and copy your API token (Apify Console → Settings → API & Integrations).
-2. Add it as a repository secret named `APIFY_TOKEN` (`gh secret set APIFY_TOKEN`, which asks for the value).
-3. Run it once from the Actions tab (TikTok stats → Run workflow) or with `gh workflow run tiktok-stats.yml`. Daily views start the day after the first run.
-
-What it records:
-- **Followers:** that day's count, rounded by TikTok to the nearest hundred.
-- **Views:** the views your newest 40 videos gained since the night before, plus all views of videos posted since then. Views on older videos are not counted, so this is lower than TikTok Studio's figure. Each video's count is kept in `stats/tiktok-videos.json` (public numbers only) for the next night.
-- **Cost:** every video read is one paid result, about $1.70 per 1,000, so 40 videos a night is roughly $2 a month, inside Apify's free $5 monthly credit. To read more or fewer videos, add a repository variable `APIFY_VIDEOS` (Settings → Secrets and variables → Actions → Variables). Above about 90 a night you go past the free credit.
-
-To test on your computer: `$env:APIFY_TOKEN = "your token"; node scripts/tiktok-apify.mjs`
-
-#### Official API
-
-What it records:
-- **Followers:** the exact count for that day.
-- **Views:** TikTok's API only gives each video's lifetime views, so a day's views are today's total minus yesterday's. The first day only records the total; daily views start the day after. A missed day leaves a gap instead of a wrong number. This total covers public videos only, so it can differ a little from TikTok Studio's figure.
-
-#### Official API setup
-
-1. **Create a TikTok developer app** at https://developers.tiktok.com (Manage apps → Connect an app).
-   - Add the **Login Kit** product and the scopes `user.info.basic`, `user.info.stats` and `video.list`.
-   - Redirect URI: `https://milaep.my.id/`
-   - Website, Terms and Privacy URLs: `https://milaep.my.id/`, `https://milaep.my.id/terms`, `https://milaep.my.id/privacy`
-   - Submit it for review. While you wait, you can try it in **Sandbox** mode by adding your own TikTok account as a target user.
-2. **Sign in once on your computer** (PowerShell, in this folder), using the Client key and Client secret from the app page:
-   ```powershell
-   $env:TIKTOK_CLIENT_KEY = "your client key"
-   $env:TIKTOK_CLIENT_SECRET = "your client secret"
-   $env:TIKTOK_REDIRECT_URI = "https://milaep.my.id/"
-   node scripts/tiktok.mjs auth
-   ```
-   Open the link it prints, approve with your TikTok account, then paste the address TikTok sends you back to (it starts with `https://milaep.my.id/?code=`). It prints a refresh token and also saves it to `data/.tiktok-token.json`, which is git-ignored.
-3. **Make a GitHub token that can update secrets.** TikTok replaces the refresh token every time it is used, so the workflow has to save the new one each night. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token: repository access **Only `milaep/milstudio`**, permission **Secrets: Read and write**, nothing else. Pick the longest expiry you are comfortable with and note the date.
-4. **Add four repository secrets** (repo → Settings → Secrets and variables → Actions, or with `gh secret set NAME`, which asks for the value):
-
-   | Secret | Value |
-   | --- | --- |
-   | `TIKTOK_CLIENT_KEY` | the app's Client key |
-   | `TIKTOK_CLIENT_SECRET` | the app's Client secret |
-   | `TIKTOK_REFRESH_TOKEN` | the refresh token from step 2 |
-   | `SECRETS_PAT` | the GitHub token from step 3 |
-
-5. **Run it once** from the Actions tab (TikTok stats → Run workflow) or with `gh workflow run tiktok-stats.yml`, and check that a "Update TikTok stats" commit appears.
-
-If a run fails with `invalid_grant`, the refresh token has stopped working (for example after the GitHub token from step 3 expired, or after a long break). Repeat step 2 and update the `TIKTOK_REFRESH_TOKEN` secret.
+Only followers are recorded: tokcounter has no per-video views. To test on your computer: `node scripts/tiktok-tokcounter.mjs`
 
 ## Deploy to GitHub Pages
 

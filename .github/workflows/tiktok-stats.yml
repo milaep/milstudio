@@ -1,7 +1,5 @@
-# Adds today's TikTok numbers to stats/history.js every night and republishes the site.
-# Setup (once): see "Automatic statistics" in README.md. Until the secrets exist, runs skip quietly.
-# Two sources: Apify (APIFY_TOKEN secret, reads the public profile) is used when it is set;
-# otherwise TikTok's official API (the TIKTOK_* secrets plus SECRETS_PAT).
+# Adds today's TikTok follower count to stats/history.js every night and republishes the site.
+# Source: tokcounter's public API (scripts/tiktok-tokcounter.mjs). No secrets needed.
 name: TikTok stats
 
 on:
@@ -10,7 +8,7 @@ on:
   workflow_dispatch: # "Run workflow" button in the Actions tab, or: gh workflow run tiktok-stats.yml
 
 concurrency:
-  group: tiktok-stats # never two runs at once: each one replaces the refresh token
+  group: tiktok-stats
   cancel-in-progress: false
 
 permissions:
@@ -20,71 +18,21 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    env:
-      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-      APIFY_VIDEOS: ${{ vars.APIFY_VIDEOS }}
-      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
-      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
-      TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
-      HAS_PAT: ${{ secrets.SECRETS_PAT != '' }}
     steps:
-      - name: Check setup
-        id: setup
-        run: |
-          if [ -n "$APIFY_TOKEN" ]; then
-            echo "Using Apify."
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-            echo "source=apify" >> "$GITHUB_OUTPUT"
-          elif [ -n "$TIKTOK_CLIENT_KEY" ] && [ -n "$TIKTOK_CLIENT_SECRET" ] && [ -n "$TIKTOK_REFRESH_TOKEN" ] && [ "$HAS_PAT" = "true" ]; then
-            echo "Using TikTok's official API."
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-            echo "source=api" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::No stats secrets are set up yet, so there is nothing to sync. See README.md, 'Automatic statistics'."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/checkout@v4
-        if: steps.setup.outputs.ready == 'true'
 
       - uses: actions/setup-node@v4
-        if: steps.setup.outputs.ready == 'true'
         with:
           node-version: 22
 
-      - name: Read TikTok stats (Apify)
-        if: steps.setup.outputs.source == 'apify'
-        run: node scripts/tiktok-apify.mjs
-
-      - name: Read TikTok stats (official API)
-        if: steps.setup.outputs.source == 'api'
-        env:
-          TIKTOK_REFRESH_TOKEN_OUT: ${{ runner.temp }}/refresh-token
-        run: node scripts/tiktok.mjs sync
-
-      # TikTok hands out a new refresh token on every refresh. Store it before anything else can
-      # fail, or tomorrow's run would use a token that no longer works.
-      - name: Save the new refresh token
-        if: always() && steps.setup.outputs.source == 'api'
-        env:
-          GH_TOKEN: ${{ secrets.SECRETS_PAT }}
-        run: |
-          if [ ! -s "$RUNNER_TEMP/refresh-token" ]; then
-            echo "TikTok did not return a new refresh token; keeping the current one."
-            exit 0
-          fi
-          token="$(tr -d '\r\n' < "$RUNNER_TEMP/refresh-token")"
-          echo "::add-mask::$token"
-          gh secret set TIKTOK_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" --body "$token"
-          rm -f "$RUNNER_TEMP/refresh-token"
+      - name: Read TikTok followers (tokcounter)
+        run: node scripts/tiktok-tokcounter.mjs
 
       - name: Commit and republish
-        if: steps.setup.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git add stats/history.js
-          [ -f stats/tiktok-videos.json ] && git add stats/tiktok-videos.json
           if git diff --cached --quiet; then
             echo "No change in the stats files."
             exit 0

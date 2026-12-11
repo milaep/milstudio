@@ -149,9 +149,7 @@ function drawChart(box,H,days,add){
 function renderStats(){
  const S=C.stats||{},box=$("#stats"),rbox=$("#srange");if(!box)return;
  const foot=`<p class="stat-foot">${S.updated?`<span>Updated ${esc(S.updated)}</span>`:""}${S.profile?`<a href="${esc(S.profile)}" ${ext}>View TikTok profile<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>`:""}</p>`;
- /* Views when the export has them, otherwise TikTok's daily viewers; then followers. */
- const vk=history("views").length>=3?"views":"viewers";
- const ms=[vk,"followers"].map(k=>({k,H:history(k)})).filter(m=>m.H.length>=3);
+ const ms=["followers"].map(k=>({k,H:history(k)})).filter(m=>m.H.length>=3);
  if(!ms.length){ /* No chart data yet: plain tiles from config.js */
   const items=(S.items||[]).filter(i=>i&&i.label);
   box.innerHTML=items.map(i=>`<div class="stat"><span class="k">${esc(i.label)}</span><span class="n" data-v="${i.value==null?"":esc(i.value)}" title="${esc(fullStat(i.value))}">${shortStat(i.value)}</span></div>`).join("")+foot;
